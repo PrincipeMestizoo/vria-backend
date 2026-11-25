@@ -6,6 +6,7 @@ import com.vria.delivery.enums.StateDelivery;
 import com.vria.delivery.mapper.DeliveryMapper;
 import com.vria.delivery.model.Delivery;
 import com.vria.delivery.repository.DeliveryRepository;
+import com.vria.delivery.workflow.DeliveryWorkflowValidator;
 import com.vria.users.model.User;
 import com.vria.users.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ public class DeliveryService {
     private final UserRepository userRepository;
     private final DeliveryMapper deliveryMapper;
     private final DeliveryActivityNotifier activityNotifier;
+    private final DeliveryWorkflowValidator workflowValidator;
 
     @Transactional(readOnly = true)
     public List<DeliveryDTO> findAll() {
@@ -40,6 +42,7 @@ public class DeliveryService {
     }
 
     public DeliveryDTO create(DeliveryDTO dto, User initiator) {
+        workflowValidator.validateCreation(dto.state());
         User user = userRepository.getReferenceById(initiator.getIdUser());
         Delivery saved = deliveryRepository.save(deliveryMapper.toEntity(dto, user));
         activityNotifier.created(saved);
@@ -49,6 +52,10 @@ public class DeliveryService {
     public DeliveryDTO updateState(Long id, StateDelivery state) {
         Delivery delivery = findEntity(id);
         StateDelivery previous = delivery.getState();
+        if (previous == state) {
+            return deliveryMapper.toDTO(delivery); // Idempotente: sin cambios ni notificación.
+        }
+        workflowValidator.validateTransition(delivery, state);
         delivery.setState(state);
         Delivery saved = deliveryRepository.save(delivery);
         activityNotifier.stateChanged(previous, saved);
@@ -57,6 +64,7 @@ public class DeliveryService {
 
     public void delete(Long id) {
         Delivery delivery = findEntity(id);
+        workflowValidator.validateDeletion(delivery);
         deliveryRepository.delete(delivery);
         activityNotifier.deleted(delivery);
     }
