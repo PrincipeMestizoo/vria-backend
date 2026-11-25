@@ -2,8 +2,10 @@ package com.vria.config;
 
 import com.vria.delivery.exception.DeliveryWorkflowException;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -33,5 +35,21 @@ class GlobalExceptionHandlerTest {
         var response = handler.handleIllegalArgument(new IllegalArgumentException("Motivo obligatorio"));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void unknownRouteMapsToNotFoundInsteadOfServerError() {
+        var response = handler.handleGeneric(new NoResourceFoundException(HttpMethod.GET, "/api/v1/x", "api/v1/x"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getBody()).containsEntry("status", 404);
+    }
+
+    @Test
+    void unexpectedErrorStillMapsToServerError() {
+        var response = handler.handleGeneric(new RuntimeException("boom"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getBody()).containsEntry("message", "Error interno del servidor");
     }
 }
