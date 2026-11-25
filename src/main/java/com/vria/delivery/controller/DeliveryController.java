@@ -46,13 +46,16 @@ public class DeliveryController {
     }
 
     @PatchMapping("/{id}/state")
-    public ResponseEntity<DeliveryDTO> updateState(@PathVariable Long id, @RequestParam StateDelivery state) {
-        return ResponseEntity.ok(deliveryService.updateState(id, state));
+    public ResponseEntity<DeliveryDTO> updateState(@PathVariable Long id,
+                                                   @RequestParam StateDelivery state,
+                                                   @RequestParam(required = false) String reason) {
+        return ResponseEntity.ok(deliveryService.updateState(id, state, reason));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        deliveryService.delete(id);
+    public ResponseEntity<Void> delete(@PathVariable Long id,
+                                       @RequestParam(required = false) String reason) {
+        deliveryService.delete(id, reason);
         return ResponseEntity.noContent().build();
     }
 }

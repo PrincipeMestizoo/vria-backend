@@ -6,6 +6,7 @@ import com.vria.delivery.enums.StateDelivery;
 import com.vria.delivery.mapper.DeliveryMapper;
 import com.vria.delivery.model.Delivery;
 import com.vria.delivery.repository.DeliveryRepository;
+import com.vria.delivery.trace.DeliveryTraceRecorder;
 import com.vria.delivery.workflow.DeliveryWorkflowValidator;
 import com.vria.users.model.User;
 import com.vria.users.repository.UserRepository;
@@ -25,6 +26,7 @@ public class DeliveryService {
     private final DeliveryMapper deliveryMapper;
     private final DeliveryActivityNotifier activityNotifier;
     private final DeliveryWorkflowValidator workflowValidator;
+    private final DeliveryTraceRecorder traceRecorder;
 
     @Transactional(readOnly = true)
     public List<DeliveryDTO> findAll() {
@@ -45,11 +47,12 @@ public class DeliveryService {
         workflowValidator.validateCreation(dto.state());
         User user = userRepository.getReferenceById(initiator.getIdUser());
         Delivery saved = deliveryRepository.save(deliveryMapper.toEntity(dto, user));
+        traceRecorder.recordCreation(saved);
         activityNotifier.created(saved);
         return deliveryMapper.toDTO(saved);
     }
 
-    public DeliveryDTO updateState(Long id, StateDelivery state) {
+    public DeliveryDTO updateState(Long id, StateDelivery state, String reason) {
         Delivery delivery = findEntity(id);
         StateDelivery previous = delivery.getState();
         if (previous == state) {
@@ -58,13 +61,15 @@ public class DeliveryService {
         workflowValidator.validateTransition(delivery, state);
         delivery.setState(state);
         Delivery saved = deliveryRepository.save(delivery);
+        traceRecorder.recordTransition(saved, previous, reason);
         activityNotifier.stateChanged(previous, saved);
         return deliveryMapper.toDTO(saved);
     }
 
-    public void delete(Long id) {
+    public void delete(Long id, String reason) {
         Delivery delivery = findEntity(id);
         workflowValidator.validateDeletion(delivery);
+        traceRecorder.recordDeletion(delivery, reason);
         deliveryRepository.delete(delivery);
         activityNotifier.deleted(delivery);
     }
