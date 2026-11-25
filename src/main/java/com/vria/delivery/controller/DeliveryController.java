@@ -1,7 +1,9 @@
 package com.vria.delivery.controller;
 
 import com.vria.delivery.dto.DeliveryDTO;
+import com.vria.delivery.dto.DeliveryStateHistoryDTO;
 import com.vria.delivery.enums.StateDelivery;
+import com.vria.delivery.service.DeliveryHistoryService;
 import com.vria.delivery.service.DeliveryService;
 import com.vria.users.model.User;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,6 +25,7 @@ import java.util.List;
 public class DeliveryController {
 
     private final DeliveryService deliveryService;
+    private final DeliveryHistoryService historyService;
 
     @GetMapping
     public ResponseEntity<List<DeliveryDTO>> findAll() {
@@ -32,6 +35,11 @@ public class DeliveryController {
     @GetMapping("/{id}")
     public ResponseEntity<DeliveryDTO> findById(@PathVariable Long id) {
         return ResponseEntity.ok(deliveryService.findById(id));
+    }
+
+    @GetMapping("/{id}/history")
+    public ResponseEntity<List<DeliveryStateHistoryDTO>> history(@PathVariable Long id) {
+        return ResponseEntity.ok(historyService.findByDelivery(id));
     }
 
     @GetMapping("/state/{state}")
