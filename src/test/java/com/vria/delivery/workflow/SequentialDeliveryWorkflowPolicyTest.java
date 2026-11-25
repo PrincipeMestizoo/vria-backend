@@ -44,6 +44,24 @@ class SequentialDeliveryWorkflowPolicyTest {
         assertThat(policy.canDelete(null)).isFalse();
     }
 
+    @ParameterizedTest(name = "{0} -> {1} requiere motivo = {2}")
+    @CsvSource({
+            "READY, PREPARING, true",
+            "SHIPPED, READY, true",
+            "PREPARING, READY, false",
+            "SHIPPED, DELIVERED, false",
+    })
+    void reasonIsRequiredOnlyWhenReverting(StateDelivery from, StateDelivery to, boolean expected) {
+        assertThat(policy.transitionRequiresReason(from, to)).isEqualTo(expected);
+    }
+
+    @Test
+    void reasonRulesHandleNullsAndDeletion() {
+        assertThat(policy.transitionRequiresReason(null, StateDelivery.READY)).isFalse();
+        assertThat(policy.transitionRequiresReason(StateDelivery.READY, null)).isFalse();
+        assertThat(policy.deletionRequiresReason()).isTrue();
+    }
+
     @ParameterizedTest
     @EnumSource(value = StateDelivery.class, names = {"PREPARING", "READY"})
     void allowsStartAndDeleteBeforeDispatch(StateDelivery state) {

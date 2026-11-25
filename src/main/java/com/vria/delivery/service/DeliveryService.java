@@ -58,7 +58,7 @@ public class DeliveryService {
         if (previous == state) {
             return deliveryMapper.toDTO(delivery); // Idempotente: sin cambios ni notificación.
         }
-        workflowValidator.validateTransition(delivery, state);
+        workflowValidator.validateTransition(delivery, state, reason);
         delivery.setState(state);
         Delivery saved = deliveryRepository.save(delivery);
         traceRecorder.recordTransition(saved, previous, reason);
@@ -68,7 +68,7 @@ public class DeliveryService {
 
     public void delete(Long id, String reason) {
         Delivery delivery = findEntity(id);
-        workflowValidator.validateDeletion(delivery);
+        workflowValidator.validateDeletion(delivery, reason);
         traceRecorder.recordDeletion(delivery, reason);
         deliveryRepository.delete(delivery);
         activityNotifier.deleted(delivery);

@@ -13,6 +13,7 @@ import java.util.Set;
  *     <li>Se permite retroceder un paso como corrección, excepto desde un estado terminal.</li>
  *     <li>Un domicilio nuevo solo puede iniciar antes de salir de bodega (PREPARING / READY).</li>
  *     <li>Solo se eliminan domicilios que aún no han sido despachados (PREPARING / READY).</li>
+ *     <li>Retroceder o eliminar exige un motivo, para que la corrección quede justificada en la trazabilidad.</li>
  * </ul>
  */
 @Component
@@ -37,5 +38,15 @@ public class SequentialDeliveryWorkflowPolicy implements DeliveryWorkflowPolicy 
     @Override
     public boolean canDelete(StateDelivery state) {
         return state != null && DELETABLE_STATES.contains(state);
+    }
+
+    @Override
+    public boolean transitionRequiresReason(StateDelivery from, StateDelivery to) {
+        return from != null && to != null && from.stepsTo(to) < 0;
+    }
+
+    @Override
+    public boolean deletionRequiresReason() {
+        return true;
     }
 }

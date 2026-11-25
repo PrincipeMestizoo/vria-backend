@@ -19,20 +19,20 @@ class DeliveryWorkflowValidatorTest {
 
     @Test
     void acceptsValidTransition() {
-        assertThatCode(() -> validator.validateTransition(inState(StateDelivery.PREPARING), StateDelivery.READY))
+        assertThatCode(() -> validator.validateTransition(inState(StateDelivery.PREPARING), StateDelivery.READY, null))
                 .doesNotThrowAnyException();
     }
 
     @Test
     void rejectsSkippingSteps() {
-        assertThatThrownBy(() -> validator.validateTransition(inState(StateDelivery.PREPARING), StateDelivery.DELIVERED))
+        assertThatThrownBy(() -> validator.validateTransition(inState(StateDelivery.PREPARING), StateDelivery.DELIVERED, null))
                 .isInstanceOf(DeliveryWorkflowException.class)
                 .hasMessageContaining("un paso a la vez");
     }
 
     @Test
     void rejectsChangesOnDeliveredDeliveries() {
-        assertThatThrownBy(() -> validator.validateTransition(inState(StateDelivery.DELIVERED), StateDelivery.SHIPPED))
+        assertThatThrownBy(() -> validator.validateTransition(inState(StateDelivery.DELIVERED), StateDelivery.SHIPPED, "motivo"))
                 .isInstanceOf(DeliveryWorkflowException.class)
                 .hasMessageContaining("confirmadas");
     }
@@ -46,8 +46,42 @@ class DeliveryWorkflowValidatorTest {
 
     @Test
     void rejectsDeletionOfDispatchedDeliveries() {
-        assertThatThrownBy(() -> validator.validateDeletion(inState(StateDelivery.SHIPPED)))
+        assertThatThrownBy(() -> validator.validateDeletion(inState(StateDelivery.SHIPPED), "motivo"))
                 .isInstanceOf(DeliveryWorkflowException.class);
-        assertThatCode(() -> validator.validateDeletion(inState(StateDelivery.PREPARING))).doesNotThrowAnyException();
+        assertThatCode(() -> validator.validateDeletion(inState(StateDelivery.PREPARING), "Cancelado"))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void revertRequiresReason() {
+        assertThatThrownBy(() -> validator.validateTransition(inState(StateDelivery.SHIPPED), StateDelivery.READY, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("motivo");
+        assertThatThrownBy(() -> validator.validateTransition(inState(StateDelivery.SHIPPED), StateDelivery.READY, "   "))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatCode(() -> validator.validateTransition(inState(StateDelivery.SHIPPED), StateDelivery.READY, "Cliente ausente"))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void advanceDoesNotRequireReason() {
+        assertThatCode(() -> validator.validateTransition(inState(StateDelivery.READY), StateDelivery.SHIPPED, null))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void deletionRequiresReason() {
+        assertThatThrownBy(() -> validator.validateDeletion(inState(StateDelivery.READY), null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("motivo");
+        assertThatThrownBy(() -> validator.validateDeletion(inState(StateDelivery.READY), ""))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void invalidTransitionIsReportedBeforeMissingReason() {
+        // Saltar etapas es un conflicto de flujo (409), aunque además falte el motivo.
+        assertThatThrownBy(() -> validator.validateTransition(inState(StateDelivery.DELIVERED), StateDelivery.READY, null))
+                .isInstanceOf(DeliveryWorkflowException.class);
     }
 }

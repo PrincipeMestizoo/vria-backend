@@ -22,21 +22,31 @@ public class DeliveryWorkflowValidator {
         }
     }
 
-    public void validateTransition(Delivery delivery, StateDelivery target) {
+    public void validateTransition(Delivery delivery, StateDelivery target, String reason) {
         StateDelivery current = delivery.getState();
-        if (policy.canTransition(current, target)) {
-            return;
+        if (!policy.canTransition(current, target)) {
+            if (current.isTerminal()) {
+                throw new DeliveryWorkflowException("Las entregas confirmadas no pueden cambiar de estado.");
+            }
+            throw new DeliveryWorkflowException("No se puede pasar de \"" + current.getLabel() + "\" a \""
+                    + target.getLabel() + "\": el domicilio debe avanzar un paso a la vez.");
         }
-        if (current.isTerminal()) {
-            throw new DeliveryWorkflowException("Las entregas confirmadas no pueden cambiar de estado.");
+        if (policy.transitionRequiresReason(current, target) && isBlank(reason)) {
+            throw new IllegalArgumentException("Debes indicar el motivo para retroceder el domicilio a \""
+                    + target.getLabel() + "\".");
         }
-        throw new DeliveryWorkflowException("No se puede pasar de \"" + current.getLabel() + "\" a \""
-                + target.getLabel() + "\": el domicilio debe avanzar un paso a la vez.");
     }
 
-    public void validateDeletion(Delivery delivery) {
+    public void validateDeletion(Delivery delivery, String reason) {
         if (!policy.canDelete(delivery.getState())) {
             throw new DeliveryWorkflowException("Solo se pueden eliminar domicilios que aún no han sido despachados.");
         }
+        if (policy.deletionRequiresReason() && isBlank(reason)) {
+            throw new IllegalArgumentException("Debes indicar el motivo para eliminar el domicilio.");
+        }
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 }

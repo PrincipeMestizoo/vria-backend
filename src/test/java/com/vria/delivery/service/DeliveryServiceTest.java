@@ -120,6 +120,28 @@ class DeliveryServiceTest {
     }
 
     @Test
+    void revertWithoutReasonIsRejectedBeforeAnyChange() {
+        Delivery delivery = stored(StateDelivery.SHIPPED);
+
+        assertThatThrownBy(() -> service.updateState(1L, StateDelivery.READY, " "))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(delivery.getState()).isEqualTo(StateDelivery.SHIPPED);
+        verify(deliveryRepository, never()).save(any());
+        verifyNoInteractions(traceRecorder, activityNotifier);
+    }
+
+    @Test
+    void revertWithReasonIsTraced() {
+        Delivery delivery = stored(StateDelivery.SHIPPED);
+        when(deliveryRepository.save(delivery)).thenReturn(delivery);
+
+        service.updateState(1L, StateDelivery.READY, "Cliente ausente");
+
+        verify(traceRecorder).recordTransition(delivery, StateDelivery.SHIPPED, "Cliente ausente");
+    }
+
+    @Test
     void propagatesTraceFailureSoTransactionRollsBack() {
         Delivery delivery = stored(StateDelivery.READY);
         when(deliveryRepository.save(delivery)).thenReturn(delivery);
@@ -146,10 +168,20 @@ class DeliveryServiceTest {
     }
 
     @Test
+    void deleteWithoutReasonIsRejected() {
+        stored(StateDelivery.PREPARING);
+
+        assertThatThrownBy(() -> service.delete(1L, null)).isInstanceOf(IllegalArgumentException.class);
+
+        verify(deliveryRepository, never()).delete(any());
+        verifyNoInteractions(traceRecorder, activityNotifier);
+    }
+
+    @Test
     void rejectsDeletingDispatchedDeliveryWithoutTrace() {
         stored(StateDelivery.SHIPPED);
 
-        assertThatThrownBy(() -> service.delete(1L, null)).isInstanceOf(DeliveryWorkflowException.class);
+        assertThatThrownBy(() -> service.delete(1L, "motivo")).isInstanceOf(DeliveryWorkflowException.class);
 
         verify(deliveryRepository, never()).delete(any());
         verifyNoInteractions(traceRecorder, activityNotifier);
