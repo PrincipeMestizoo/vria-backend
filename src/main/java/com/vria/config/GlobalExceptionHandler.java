@@ -4,6 +4,7 @@ import com.vria.delivery.exception.DeliveryWorkflowException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.validation.FieldError;
@@ -27,6 +28,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DeliveryWorkflowException.class)
     public ResponseEntity<Map<String, Object>> handleDeliveryWorkflow(DeliveryWorkflowException ex) {
         return buildResponse(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    // Sin este handler, el genérico de Exception convertiría los rechazos de autorización en 500.
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> handleAccessDenied(AccessDeniedException ex) {
+        return buildResponse(HttpStatus.FORBIDDEN, "No tienes permisos para realizar esta acción");
     }
 
     @ExceptionHandler({BadCredentialsException.class, UsernameNotFoundException.class})
