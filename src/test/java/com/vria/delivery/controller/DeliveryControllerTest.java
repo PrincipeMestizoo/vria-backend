@@ -26,10 +26,6 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/**
- * Prueba la capa HTTP (rutas, parámetros, serialización y traducción de errores).
- * La autorización por rol (@PreAuthorize) no aplica en modo standalone; se cubre en los servicios.
- */
 @ExtendWith(MockitoExtension.class)
 class DeliveryControllerTest {
 
@@ -53,7 +49,6 @@ class DeliveryControllerTest {
                 TypeRole.COMMERCIAL_ADVISOR, LocalDateTime.of(2026, 11, 24, 10, 30));
     }
 
-    // --- Historial ----------------------------------------------------------
 
     @Test
     void historyReturnsSerializedTrail() throws Exception {
@@ -97,8 +92,6 @@ class DeliveryControllerTest {
         verifyNoInteractions(historyService);
     }
 
-    // --- Errores del framework (antes se respondían como 500) -----------------
-
     @Test
     void unknownRouteReturns404() throws Exception {
         mvc.perform(get(BASE + "/5/no-existe"))
@@ -111,8 +104,6 @@ class DeliveryControllerTest {
         mvc.perform(put(BASE + "/5/history"))
                 .andExpect(status().isMethodNotAllowed());
     }
-
-    // --- Cambio de estado y eliminación ---------------------------------------
 
     @Test
     void updateStatePassesReasonToService() throws Exception {

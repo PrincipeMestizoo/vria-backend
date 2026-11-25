@@ -57,8 +57,6 @@ class DeliveryServiceTest {
                 LocalDateTime.of(2026, 11, 25, 10, 0), state, null, null, null);
     }
 
-    // --- Creación -----------------------------------------------------------
-
     @Test
     void createRecordsInitialTrace() {
         User initiator = User.builder().idUser(4L).build();
@@ -82,8 +80,6 @@ class DeliveryServiceTest {
 
         verifyNoInteractions(deliveryRepository, traceRecorder, activityNotifier);
     }
-
-    // --- Cambio de estado -----------------------------------------------------
 
     @Test
     void updatesStateAndRecordsTransitionWithReason() {
@@ -152,8 +148,6 @@ class DeliveryServiceTest {
 
         verifyNoInteractions(activityNotifier);
     }
-
-    // --- Eliminación ----------------------------------------------------------
 
     @Test
     void deleteRecordsTraceBeforeRemoving() {

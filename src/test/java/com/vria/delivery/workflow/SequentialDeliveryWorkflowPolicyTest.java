@@ -14,22 +14,17 @@ class SequentialDeliveryWorkflowPolicyTest {
 
     @ParameterizedTest(name = "{0} -> {1} = {2}")
     @CsvSource({
-            // Avance de un paso
             "PREPARING, READY, true",
             "READY, SHIPPED, true",
             "SHIPPED, DELIVERED, true",
-            // Retroceso de un paso (corrección)
             "READY, PREPARING, true",
             "SHIPPED, READY, true",
-            // Saltos de etapa
             "PREPARING, SHIPPED, false",
             "PREPARING, DELIVERED, false",
             "READY, DELIVERED, false",
             "SHIPPED, PREPARING, false",
-            // Estado terminal
             "DELIVERED, SHIPPED, false",
             "DELIVERED, PREPARING, false",
-            // Mismo estado
             "READY, READY, false",
     })
     void canTransition(StateDelivery from, StateDelivery to, boolean expected) {

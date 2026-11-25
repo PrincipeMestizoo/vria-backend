@@ -80,7 +80,6 @@ class DeliveryWorkflowValidatorTest {
 
     @Test
     void invalidTransitionIsReportedBeforeMissingReason() {
-        // Saltar etapas es un conflicto de flujo (409), aunque además falte el motivo.
         assertThatThrownBy(() -> validator.validateTransition(inState(StateDelivery.DELIVERED), StateDelivery.READY, null))
                 .isInstanceOf(DeliveryWorkflowException.class);
     }
