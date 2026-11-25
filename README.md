@@ -59,10 +59,10 @@ Todas las rutas parten de `/api/v1`.
 
 **Transferencias:** `/transfers`, con listado, consulta, creación y eliminación.
 
-**Entregas:** `/deliveries`, con listado, consulta, filtro por estado (`/deliveries/state/{estado}`), creación, cambio de estado (`PATCH /deliveries/{id}/state?state=...&reason=...`) y eliminación (`DELETE /deliveries/{id}?reason=...`). El motivo (`reason`) es opcional, con un máximo de 255 caracteres.
+**Entregas:** `/deliveries`, con listado, consulta, filtro por estado (`/deliveries/state/{estado}`), creación, cambio de estado (`PATCH /deliveries/{id}/state?state=...&reason=...`) y eliminación (`DELETE /deliveries/{id}?reason=...`). El motivo (`reason`) admite hasta 255 caracteres y es **obligatorio al retroceder un estado y al eliminar**; si falta, la API responde `400`.
 
 - **Flujo:** `PREPARING → READY → SHIPPED → DELIVERED`. Se avanza o retrocede un paso a la vez, `DELIVERED` es terminal, y solo se crean o eliminan domicilios en `PREPARING`/`READY`. Si se viola una regla, la API responde `409 Conflict`.
-- **Trazabilidad:** `GET /deliveries/{id}/history` devuelve, en orden cronológico, cada movimiento (`CREATED`, `ADVANCED`, `REVERTED`, `DELETED`) con el estado origen y destino, el motivo, el usuario (id, nombre y rol) y la fecha. El historial es inmutable y se conserva aunque se elimine el domicilio o el usuario.
+- **Trazabilidad:** `GET /deliveries/{id}/history` devuelve, en orden cronológico, cada movimiento (`CREATED`, `ADVANCED`, `REVERTED`, `DELETED`) con el estado origen y destino, el motivo, el usuario (id, nombre y rol) y la fecha. El historial es inmutable y se conserva aunque se elimine el domicilio o el usuario. **Solo lo consultan los administradores y el usuario que registró el domicilio**; para cualquier otro, la API responde `403`.
 
 **Notificaciones:** `/notifications`. Cada creación, edición, eliminación, salida de stock o cambio de estado de despacho queda registrado con su autor y fecha. Lo que ve cada usuario depende de su rol:
 
