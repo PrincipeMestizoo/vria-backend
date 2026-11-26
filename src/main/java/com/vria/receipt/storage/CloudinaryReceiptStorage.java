@@ -56,6 +56,42 @@ public class CloudinaryReceiptStorage implements ReceiptStorage {
     }
 
     @Override
+    public String rename(String publicId, String name) {
+        int slash = publicId.lastIndexOf('/');
+        String fileName = name + publicId.substring(publicId.lastIndexOf('.'));
+        String target = publicId.substring(0, slash + 1) + fileName;
+        if (target.equals(publicId)) {
+            return publicId;
+        }
+        try {
+            cloudinary.uploader().rename(publicId, target, ObjectUtils.asMap(
+                    "resource_type", RESOURCE_TYPE,
+                    "type", DELIVERY_TYPE,
+                    "overwrite", false,
+                    "invalidate", true
+            ));
+        } catch (Exception ex) {
+            log.warn("Fallo al renombrar un comprobante en Cloudinary ({})", ex.getClass().getSimpleName());
+            throw new ReceiptStorageException("No fue posible renombrar el comprobante almacenado.");
+        }
+        updateDisplayName(target, fileName);
+        return target;
+    }
+
+    // Con carpetas dinámicas, renombrar el public_id no cambia el nombre que muestra Cloudinary
+    private void updateDisplayName(String publicId, String displayName) {
+        try {
+            cloudinary.api().update(publicId, ObjectUtils.asMap(
+                    "resource_type", RESOURCE_TYPE,
+                    "type", DELIVERY_TYPE,
+                    "display_name", displayName
+            ));
+        } catch (Exception ex) {
+            log.warn("No se pudo cambiar el nombre visible de un comprobante ({})", ex.getClass().getSimpleName());
+        }
+    }
+
+    @Override
     public byte[] fetch(String publicId) {
         try {
             byte[] content = restClient.get().uri(signedDownloadUri(publicId)).retrieve().body(byte[].class);
