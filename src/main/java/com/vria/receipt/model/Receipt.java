@@ -122,6 +122,16 @@ public class Receipt {
         lastExtractionError = errorStatus;
     }
 
+    public void markUsed() {
+        transitionTo(ReceiptStatus.USADO);
+        extractionStartedAt = null;
+    }
+
+    /** Deja el comprobante disponible de nuevo al eliminar la transferencia que lo usaba. */
+    public void release() {
+        transitionTo(extractedAt == null ? ReceiptStatus.SUBIDO : ReceiptStatus.EXTRAIDO);
+    }
+
     private void transitionTo(ReceiptStatus target) {
         if (!status.canTransitionTo(target)) {
             throw new IllegalStateException("Un comprobante no puede pasar de " + status + " a " + target);
