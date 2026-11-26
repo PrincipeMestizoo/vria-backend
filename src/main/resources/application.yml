@@ -50,7 +50,7 @@ vria:
     cloud-name: ${CLOUDINARY_CLOUD_NAME}
     api-key: ${CLOUDINARY_API_KEY}
     api-secret: ${CLOUDINARY_API_SECRET}
-    receipts-folder: ${CLOUDINARY_RECEIPTS_FOLDER:vria/transfers}
+    receipts-folder: ${CLOUDINARY_RECEIPTS_FOLDER}
   # Microservicio de IA que lee los comprobantes
   ia:
     service-url: ${IA_SERVICE_URL}
