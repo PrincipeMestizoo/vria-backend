@@ -13,13 +13,6 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * Guarda los comprobantes en Cloudinary como recursos "authenticated": no existe una URL pública
- * y descargarlos exige una URL firmada que caduca. Se suben como "raw" para conservar los bytes
- * originales (sin transformaciones), tanto en imágenes como en PDF. No se escriben copias en disco.
- * <p>
- * Las excepciones del proveedor no se propagan ni se registran completas: pueden contener la URL firmada.
- */
 @Slf4j
 @RequiredArgsConstructor
 public class CloudinaryReceiptStorage implements ReceiptStorage {

@@ -18,7 +18,6 @@ public record CloudinaryProperties(
         RequiredSetting.require(apiSecret, "CLOUDINARY_API_SECRET");
     }
 
-    // Evita que las credenciales terminen en un log por imprimir el objeto
     @Override
     public String toString() {
         return "CloudinaryProperties[cloudName=" + cloudName + ", receiptsFolder=" + receiptsFolder + "]";

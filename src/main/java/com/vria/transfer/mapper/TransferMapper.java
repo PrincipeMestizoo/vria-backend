@@ -44,7 +44,6 @@ public class TransferMapper {
         String reference = dto.reference().strip();
         String bank = dto.bank().strip();
         return Transfer.builder()
-                // La validación ya garantiza máximo 2 decimales
                 .amount(dto.amount().setScale(2, RoundingMode.UNNECESSARY))
                 .currency(dto.currencyOrDefault())
                 .destination(dto.destination().strip())

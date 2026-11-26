@@ -1,7 +1,6 @@
 server:
   port: 8080
   tomcat:
-    # Permite responder 413 en vez de cortar la conexión cuando el archivo es demasiado grande
     max-swallow-size: 20MB
 
 spring:
@@ -12,7 +11,6 @@ spring:
     multipart:
       max-file-size: 8MB
       max-request-size: 9MB
-      # Igual al máximo de la petición: los comprobantes se procesan en memoria, sin copias en disco
       file-size-threshold: 9MB
 
   datasource:
@@ -46,6 +44,7 @@ vria:
       refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION}
       cookie-secure: ${JWT_COOKIE_SECURE}
       cookie-same-site: ${JWT_COOKIE_SAME_SITE}
+
   # Comprobantes de pago: se guardan como recursos privados
   cloudinary:
     cloud-name: ${CLOUDINARY_CLOUD_NAME}
