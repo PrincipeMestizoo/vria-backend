@@ -4,6 +4,7 @@ import com.vria.config.GlobalExceptionHandler;
 import com.vria.config.exception.ApiException;
 import com.vria.receipt.dto.ReceiptDTO;
 import com.vria.receipt.enums.ReceiptStatus;
+import com.vria.receipt.service.ReceiptExtractionService;
 import com.vria.receipt.service.ReceiptUploadResult;
 import com.vria.receipt.service.ReceiptUploadService;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,6 +18,17 @@ import org.springframework.security.web.method.annotation.AuthenticationPrincipa
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import com.vria.receipt.dto.ReceiptDraftDTO;
+import com.vria.receipt.extraction.ExtractionFailure;
+import com.vria.receipt.extraction.ReceiptExtractionException;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.springframework.security.access.AccessDeniedException;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -33,12 +45,13 @@ class ReceiptControllerTest {
     private static final UUID ID = UUID.fromString("7d9b6c1e-0000-4000-8000-000000000001");
 
     @Mock private ReceiptUploadService uploadService;
+    @Mock private ReceiptExtractionService extractionService;
 
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new ReceiptController(uploadService))
+        mvc = MockMvcBuilders.standaloneSetup(new ReceiptController(uploadService, extractionService))
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
@@ -82,5 +95,35 @@ class ReceiptControllerTest {
     @Test
     void missingFileReturns400() throws Exception {
         mvc.perform(multipart(BASE)).andExpect(status().isBadRequest());
+    }
+
+    @ParameterizedTest
+    @EnumSource(ExtractionFailure.class)
+    void aiFailureReturnsAClearError(ExtractionFailure failure) throws Exception {
+        when(extractionService.extract(any(), any())).thenThrow(new ReceiptExtractionException(failure));
+
+        mvc.perform(post(BASE + "/" + ID + "/extract"))
+                .andExpect(status().is(failure.getStatus().value()))
+                .andExpect(jsonPath("$.message").value(containsString("manualmente")));
+    }
+
+    @Test
+    void extractReturnsTheDraft() throws Exception {
+        when(extractionService.extract(any(), any())).thenReturn(new ReceiptDraftDTO(ID, ReceiptStatus.EXTRAIDO,
+                new BigDecimal("50000.00"), "COP", LocalDate.of(2026, 11, 20), "M1", "Nequi",
+                new BigDecimal("0.900"), false, List.of()));
+
+        mvc.perform(post(BASE + "/" + ID + "/extract"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.amount").value(50000.00))
+                .andExpect(jsonPath("$.reference").value("M1"))
+                .andExpect(jsonPath("$.requiresReview").value(false));
+    }
+
+    @Test
+    void extractingAnotherUsersReceiptReturns403() throws Exception {
+        when(extractionService.extract(any(), any())).thenThrow(new AccessDeniedException("ajeno"));
+
+        mvc.perform(post(BASE + "/" + ID + "/extract")).andExpect(status().isForbidden());
     }
 }
