@@ -22,6 +22,16 @@ public class TransferActivityNotifier {
                 + " de " + transfer.getNameClient() + " por " + transfer.getBank() + ".");
     }
 
+    public void statusChanged(Transfer transfer) {
+        String status = switch (transfer.getStatus()) {
+            case PENDIENTE_CONCILIACION -> "pendiente de conciliación";
+            case RECIBIDO -> "recibida";
+            case RECHAZADO -> "rechazada";
+        };
+        publish(NotificationAction.STATE_CHANGED, transfer, "La transferencia de "
+                + Money.format(transfer.getAmount()) + " de " + transfer.getNameClient() + " quedó " + status + ".");
+    }
+
     public void deleted(Transfer transfer) {
         publish(NotificationAction.DELETED, transfer, "Se eliminó la transferencia de " + Money.format(transfer.getAmount())
                 + " de " + transfer.getNameClient() + ".");

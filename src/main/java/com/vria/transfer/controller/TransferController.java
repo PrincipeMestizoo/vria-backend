@@ -1,6 +1,7 @@
 package com.vria.transfer.controller;
 
 import com.vria.transfer.dto.TransferDTO;
+import com.vria.transfer.dto.TransferStatusDTO;
 import com.vria.transfer.service.RegistrationResult;
 import com.vria.transfer.service.TransferRegistrationService;
 import com.vria.transfer.service.TransferService;
@@ -42,6 +43,13 @@ public class TransferController {
                                               @AuthenticationPrincipal User user) {
         RegistrationResult result = registrationService.register(dto, idempotencyKey, user);
         return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result.transfer());
+    }
+
+    @PatchMapping("/{id}/status")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<TransferDTO> updateStatus(@PathVariable Long id,
+                                                    @Valid @RequestBody TransferStatusDTO dto) {
+        return ResponseEntity.ok(transferService.updateStatus(id, dto.status()));
     }
 
     @DeleteMapping("/{id}")

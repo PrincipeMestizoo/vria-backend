@@ -107,6 +107,20 @@ class TransferRegistrationServiceTest {
     }
 
     @Test
+    void statusCanBeChangedAndCorrectedAndNotifiesOnlyRealChanges() {
+        Transfer transfer = Transfer.builder().idTransfer(1L).status(TransferStatus.PENDIENTE_CONCILIACION).build();
+        when(transferRepository.findById(1L)).thenReturn(Optional.of(transfer));
+
+        assertThat(transferService.updateStatus(1L, TransferStatus.RECIBIDO).status())
+                .isEqualTo(TransferStatus.RECIBIDO);
+        transferService.updateStatus(1L, TransferStatus.RECIBIDO);
+        assertThat(transferService.updateStatus(1L, TransferStatus.RECHAZADO).status())
+                .isEqualTo(TransferStatus.RECHAZADO);
+
+        verify(activityNotifier, times(2)).statusChanged(transfer);
+    }
+
+    @Test
     void createsPendingWebTransferFromServerDataAndUsesTheReceipt() {
         RegistrationResult result = service.register(request("1250000", RECEIPT_ID), KEY, OWNER);
 

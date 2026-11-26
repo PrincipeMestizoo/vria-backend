@@ -4,6 +4,7 @@ import com.vria.receipt.model.Receipt;
 import com.vria.receipt.service.ReceiptAccess;
 import com.vria.transfer.activity.TransferActivityNotifier;
 import com.vria.transfer.dto.TransferDTO;
+import com.vria.transfer.enums.TransferStatus;
 import com.vria.transfer.mapper.TransferMapper;
 import com.vria.transfer.model.Transfer;
 import com.vria.transfer.repository.TransferRepository;
@@ -70,6 +71,16 @@ public class TransferService {
         }
         activityNotifier.created(saved);
         return transferMapper.toDTO(saved);
+    }
+
+    public TransferDTO updateStatus(Long id, TransferStatus status) {
+        Transfer transfer = findEntity(id);
+        // Repetir el mismo estado no es un cambio: no se notifica
+        if (transfer.getStatus() != status) {
+            transfer.setStatus(status);
+            activityNotifier.statusChanged(transfer);
+        }
+        return transferMapper.toDTO(transfer);
     }
 
     public void delete(Long id) {

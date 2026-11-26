@@ -4,6 +4,7 @@ import com.vria.config.GlobalExceptionHandler;
 import com.vria.config.exception.ApiException;
 import com.vria.receipt.controller.ReceiptController;
 import com.vria.transfer.dto.TransferDTO;
+import com.vria.transfer.enums.TransferStatus;
 import com.vria.transfer.service.RegistrationResult;
 import com.vria.transfer.service.TransferRegistrationService;
 import com.vria.transfer.service.TransferService;
@@ -28,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -63,6 +65,37 @@ class TransferControllerTest {
     private static RegistrationResult result(boolean created) {
         return new RegistrationResult(new TransferDTO(1L, new BigDecimal("1250000.50"), "Cuenta 123", null,
                 "Tienda Sol", "Nequi", "M123", "COP", null, null, null, null, null, null), created);
+    }
+
+    private ResultActions changeStatus(String body) throws Exception {
+        return mvc.perform(patch(BASE + "/1/status").contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    @Test
+    void statusChangeReturnsTheUpdatedTransfer() throws Exception {
+        when(transferService.updateStatus(1L, TransferStatus.RECIBIDO)).thenReturn(new TransferDTO(1L,
+                BigDecimal.TEN, "Cuenta 123", null, "Tienda Sol", "Nequi", "M123", "COP", null,
+                TransferStatus.RECIBIDO, null, null, null, null));
+
+        changeStatus("{\"status\":\"RECIBIDO\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RECIBIDO"));
+    }
+
+    @Test
+    void missingOrUnknownStatusReturns400() throws Exception {
+        changeStatus("{}").andExpect(status().isBadRequest());
+        changeStatus("{\"status\":\"APROBADO\"}").andExpect(status().isBadRequest());
+        verifyNoInteractions(transferService);
+    }
+
+    @Test
+    void onlyAdminsCanChangeTheStatus() throws Exception {
+        PreAuthorize rule = TransferController.class
+                .getMethod("updateStatus", Long.class, com.vria.transfer.dto.TransferStatusDTO.class)
+                .getAnnotation(PreAuthorize.class);
+
+        assertThat(rule.value()).isEqualTo("hasRole('ADMIN')");
     }
 
     @Test
