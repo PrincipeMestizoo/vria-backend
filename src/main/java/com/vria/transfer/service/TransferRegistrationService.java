@@ -1,6 +1,7 @@
 package com.vria.transfer.service;
 
 import com.vria.config.exception.ApiException;
+import com.vria.receipt.service.ReceiptNamingService;
 import com.vria.transfer.dto.TransferDTO;
 import com.vria.transfer.support.RequestFingerprint;
 import com.vria.users.model.User;
@@ -28,6 +29,7 @@ public class TransferRegistrationService {
     private static final Pattern VALID_KEY = Pattern.compile("[A-Za-z0-9_-]{8,100}");
 
     private final TransferService transferService;
+    private final ReceiptNamingService receiptNaming;
 
     public RegistrationResult register(TransferDTO dto, String idempotencyKey, User actor) {
         if (!VALID_KEY.matcher(idempotencyKey).matches()) {
@@ -42,7 +44,12 @@ public class TransferRegistrationService {
             return replay.get();
         }
         try {
-            return new RegistrationResult(transferService.create(dto, idempotencyKey, requestHash, actor), true);
+            TransferDTO created = transferService.create(dto, idempotencyKey, requestHash, actor);
+            // Después de confirmar la transacción: el renombrado es externo y no debe revertir el registro
+            if (dto.receiptId() != null) {
+                receiptNaming.nameAfterTransfer(dto.receiptId(), dto.reference(), dto.dateTransfer().toLocalDate());
+            }
+            return new RegistrationResult(created, true);
         } catch (ApiException | DataIntegrityViolationException | ConcurrencyFailureException ex) {
             // Una petición simultánea pudo guardar antes: puede ser este mismo envío repetido
             return replay(actor, idempotencyKey, requestHash).orElseThrow(() -> asApiError(ex));

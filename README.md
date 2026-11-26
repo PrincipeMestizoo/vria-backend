@@ -83,7 +83,7 @@ Si la lectura falla, el comprobante sigue en `SUBIDO`: se puede reintentar o reg
 | `502` | La IA o el almacenamiento no están disponibles |
 | `504` | La IA tardó demasiado |
 
-Los archivos se guardan en Cloudinary (carpeta `vria/transfers`) como recursos `authenticated`: no tienen URL pública. El servidor no conserva copias en disco.
+Los archivos se guardan en Cloudinary (carpeta `vria/transfers`) como recursos `authenticated`: no tienen URL pública. El servidor no conserva copias en disco. Al registrar la transferencia se renombran como `referencia_fecha_id`.
 
 **Entregas:** `/deliveries`, con listado, consulta, filtro por estado (`/deliveries/state/{estado}`), creación, cambio de estado (`PATCH /deliveries/{id}/state?state=...&reason=...`) y eliminación (`DELETE /deliveries/{id}?reason=...`). El motivo (`reason`) admite hasta 255 caracteres y es **obligatorio al retroceder un estado y al eliminar**; si falta, la API responde `400`.
 

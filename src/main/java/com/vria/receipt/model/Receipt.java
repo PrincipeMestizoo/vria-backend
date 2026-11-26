@@ -96,6 +96,10 @@ public class Receipt {
     @Column(name = "version", nullable = false)
     private long version;
 
+    public void relocate(String newPublicId) {
+        publicId = newPublicId;
+    }
+
     public boolean isOwnedBy(Long idUser) {
         return uploadedBy.getIdUser().equals(idUser);
     }

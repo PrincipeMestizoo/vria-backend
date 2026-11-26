@@ -8,6 +8,7 @@ import com.vria.receipt.model.ExtractedData;
 import com.vria.receipt.model.Receipt;
 import com.vria.receipt.repository.ReceiptRepository;
 import com.vria.receipt.service.ReceiptAccess;
+import com.vria.receipt.service.ReceiptNamingService;
 import com.vria.transfer.activity.TransferActivityNotifier;
 import com.vria.transfer.dto.TransferDTO;
 import com.vria.transfer.enums.TransferOrigin;
@@ -67,6 +68,7 @@ class TransferRegistrationServiceTest {
     @Mock private UserRepository userRepository;
     @Mock private ReceiptRepository receiptRepository;
     @Mock private TransferActivityNotifier activityNotifier;
+    @Mock private ReceiptNamingService receiptNaming;
 
     private TransferService transferService;
     private TransferRegistrationService service;
@@ -80,7 +82,7 @@ class TransferRegistrationServiceTest {
                 List.of(new ReceiptAvailableRule(), new TransferDateRule(clock),
                         new DuplicateTransferRule(transferRepository)),
                 clock);
-        service = new TransferRegistrationService(transferService);
+        service = new TransferRegistrationService(transferService, receiptNaming);
         receipt = new ReceiptMapper().toEntity("vria/transfers/a.pdf", OWNER, ReceiptFileType.PDF, "hash", 4, NOW);
         when(receiptRepository.findById(RECEIPT_ID)).thenReturn(Optional.of(receipt));
         when(userRepository.getReferenceById(4L)).thenReturn(OWNER);
