@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -24,8 +25,8 @@ public class Transfer {
     @Column(name = "id_transfer")
     private Long idTransfer;
 
-    @Column(name = "amount", nullable = false)
-    private float amount;
+    @Column(name = "amount", nullable = false, precision = 14, scale = 2)
+    private BigDecimal amount;
 
     @Column(name = "destination", nullable = false, length = 150)
     private String destination;
