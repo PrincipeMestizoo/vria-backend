@@ -1,5 +1,6 @@
 package com.vria.config;
 
+import com.vria.config.exception.ApiException;
 import com.vria.delivery.exception.DeliveryWorkflowException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -32,6 +34,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DeliveryWorkflowException.class)
     public ResponseEntity<Map<String, Object>> handleDeliveryWorkflow(DeliveryWorkflowException ex) {
         return buildResponse(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(ApiException.class)
+    public ResponseEntity<Map<String, Object>> handleApi(ApiException ex) {
+        return buildResponse(ex.getStatus(), ex.getMessage());
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleMaxUploadSize(MaxUploadSizeExceededException ex) {
+        return buildResponse(HttpStatus.PAYLOAD_TOO_LARGE, "El comprobante supera el máximo de 8 MB");
     }
 
     // Sin este handler, el genérico de Exception convertiría los rechazos de autorización en 500.
