@@ -52,6 +52,12 @@ vria:
     api-key: ${CLOUDINARY_API_KEY}
     api-secret: ${CLOUDINARY_API_SECRET}
     receipts-folder: ${CLOUDINARY_RECEIPTS_FOLDER:vria/transfers}
+  # Microservicio de IA que lee los comprobantes
+  ia:
+    service-url: ${IA_SERVICE_URL}
+    internal-key: ${IA_INTERNAL_KEY}
+    connect-timeout: 3s
+    read-timeout: 15s
   # Zona horaria que define el dia de las notificaciones (se limpian a medianoche)
   notifications:
     zone: ${NOTIFICATIONS_ZONE:America/Bogota}
