@@ -14,6 +14,7 @@ record AiReceiptResponse(
         String fecha,
         String referencia,
         String banco,
+        String destino,
         BigDecimal confianza,
         @JsonProperty("requiere_revision") Boolean requiereRevision,
         List<String> advertencias

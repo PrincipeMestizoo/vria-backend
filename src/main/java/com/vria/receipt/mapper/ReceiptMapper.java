@@ -27,10 +27,11 @@ public class ReceiptMapper {
         // Hibernate deja el embebido en null si todas sus columnas están vacías
         if (data == null) {
             return new ReceiptDraftDTO(receipt.getIdReceipt(), receipt.getStatus(), null, null, null, null,
-                    null, null, true, List.of());
+                    null, null, null, true, List.of());
         }
         return new ReceiptDraftDTO(receipt.getIdReceipt(), receipt.getStatus(), data.getAmount(),
-                data.getCurrency(), data.getDate(), data.getReference(), data.getBank(), data.getConfidence(),
+                data.getCurrency(), data.getDate(), data.getReference(), data.getBank(),
+                data.getDestination(), data.getConfidence(),
                 !Boolean.FALSE.equals(data.getRequiresReview()),
                 data.getWarnings() == null ? List.of() : data.getWarnings());
     }

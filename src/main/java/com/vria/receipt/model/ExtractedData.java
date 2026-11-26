@@ -39,6 +39,9 @@ public class ExtractedData {
     @Column(name = "ai_bank", length = 100)
     private String bank;
 
+    @Column(name = "ai_destination", length = 150)
+    private String destination;
+
     @Column(name = "ai_confidence", precision = 4, scale = 3)
     private BigDecimal confidence;
 

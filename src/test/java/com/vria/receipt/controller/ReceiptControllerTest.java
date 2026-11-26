@@ -111,12 +111,13 @@ class ReceiptControllerTest {
     void extractReturnsTheDraft() throws Exception {
         when(extractionService.extract(any(), any())).thenReturn(new ReceiptDraftDTO(ID, ReceiptStatus.EXTRAIDO,
                 new BigDecimal("50000.00"), "COP", LocalDate.of(2026, 11, 20), "M1", "Nequi",
-                new BigDecimal("0.900"), false, List.of()));
+                "00000000000 Bancolombia", new BigDecimal("0.900"), false, List.of()));
 
         mvc.perform(post(BASE + "/" + ID + "/extract"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.amount").value(50000.00))
                 .andExpect(jsonPath("$.reference").value("M1"))
+                .andExpect(jsonPath("$.destination").value("00000000000 Bancolombia"))
                 .andExpect(jsonPath("$.requiresReview").value(false));
     }
 

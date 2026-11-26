@@ -19,6 +19,7 @@ public record ReceiptDraftDTO(
         LocalDate date,
         String reference,
         String bank,
+        String destination,
         BigDecimal confidence,
         boolean requiresReview,
         List<String> warnings

@@ -22,6 +22,7 @@ class AiReceiptResponseMapper {
     private static final BigDecimal MAX_AMOUNT = new BigDecimal("999999999999.99");
     private static final Pattern CURRENCY_CODE = Pattern.compile("[A-Z]{3}");
     private static final int MAX_TEXT = 100;
+    private static final int MAX_DESTINATION = 150;
     private static final int MAX_WARNINGS = 20;
 
     ExtractedData toExtractedData(AiReceiptResponse response) {
@@ -29,8 +30,9 @@ class AiReceiptResponseMapper {
                 .amount(amount(response.monto()))
                 .currency(currency(response.moneda()))
                 .date(date(response.fecha()))
-                .reference(text(response.referencia()))
-                .bank(text(response.banco()))
+                .reference(text(response.referencia(), MAX_TEXT))
+                .bank(text(response.banco(), MAX_TEXT))
+                .destination(text(response.destino(), MAX_DESTINATION))
                 .confidence(confidence(response.confianza()))
                 // Ante la duda se pide revisión
                 .requiresReview(!Boolean.FALSE.equals(response.requiereRevision()))
@@ -68,9 +70,9 @@ class AiReceiptResponseMapper {
         }
     }
 
-    // Se descarta en vez de recortar: una referencia truncada sería un dato falso
-    private static String text(String value) {
-        if (value == null || value.isBlank() || value.strip().length() > MAX_TEXT) {
+    // Se descarta en vez de recortar: una referencia o una cuenta truncada sería un dato falso
+    private static String text(String value, int maxLength) {
+        if (value == null || value.isBlank() || value.strip().length() > maxLength) {
             return null;
         }
         return value.strip();

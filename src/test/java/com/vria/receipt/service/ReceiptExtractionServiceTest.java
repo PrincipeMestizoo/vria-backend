@@ -68,6 +68,7 @@ class ReceiptExtractionServiceTest {
 
     private static ExtractedData data() {
         return ExtractedData.builder().amount(new BigDecimal("50000.00")).reference("M1").bank("Nequi")
+                .destination("00000000000 Bancolombia")
                 .confidence(new BigDecimal("0.900")).requiresReview(false).warnings(List.of()).build();
     }
 

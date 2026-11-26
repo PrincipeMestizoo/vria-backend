@@ -81,13 +81,15 @@ class AiServiceReceiptExtractorTest {
     void sendsTheFileWithTheInternalKeyAndReadsTheDraft() {
         responseBody = """
                 {"monto":"1250000.0","moneda":"COP","fecha":"2026-11-20","referencia":"M123456",
-                 "banco":"Bancolombia","confianza":0.95,"requiere_revision":false,"advertencias":[]}""";
+                 "banco":"Nequi","destino":"00000000000 Bancolombia","confianza":0.95,"requiere_revision":false,"advertencias":[]}""";
 
         ExtractedData data = extractor().extract(PDF, ReceiptFileType.PDF);
 
         assertThat(data.getAmount()).isEqualByComparingTo("1250000.00");
         assertThat(data.getDate()).isEqualTo(LocalDate.of(2026, 11, 20));
         assertThat(data.getReference()).isEqualTo("M123456");
+        assertThat(data.getBank()).isEqualTo("Nequi");
+        assertThat(data.getDestination()).isEqualTo("00000000000 Bancolombia");
         assertThat(data.getConfidence()).isEqualByComparingTo("0.950");
         assertThat(data.getRequiresReview()).isFalse();
         assertThat(receivedKey.get()).isEqualTo("clave-interna");
@@ -100,7 +102,7 @@ class AiServiceReceiptExtractorTest {
     @Test
     void acceptsNullFieldsAndDiscardsInvalidValues() {
         responseBody = """
-                {"monto":-5,"moneda":"pesos","fecha":"ayer","referencia":null,"banco":"  ",
+                {"monto":-5,"moneda":"pesos","fecha":"ayer","referencia":null,"banco":"  ","destino":"  ",
                  "confianza":3,"requiere_revision":null,"advertencias":null}""";
 
         ExtractedData data = extractor().extract(PDF, ReceiptFileType.PDF);
@@ -110,6 +112,7 @@ class AiServiceReceiptExtractorTest {
         assertThat(data.getDate()).isNull();
         assertThat(data.getReference()).isNull();
         assertThat(data.getBank()).isNull();
+        assertThat(data.getDestination()).isNull();
         assertThat(data.getConfidence()).isEqualByComparingTo("1");
         assertThat(data.getRequiresReview()).isTrue();
         assertThat(data.getWarnings()).isEmpty();
