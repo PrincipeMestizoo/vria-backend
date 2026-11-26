@@ -55,9 +55,9 @@ public class CategoryService {
         return categoryMapper.toDTO(saved);
     }
 
+    @Transactional
     public void delete(Long id) {
         Category category = findEntity(id);
-        // Desvincula los productos antes de borrar para no violar la llave foranea
         productRepository.clearCategory(id);
         categoryRepository.delete(category);
         activityNotifier.deleted(category);
