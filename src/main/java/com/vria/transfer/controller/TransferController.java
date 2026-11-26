@@ -1,7 +1,11 @@
 package com.vria.transfer.controller;
 
 import com.vria.transfer.dto.TransferDTO;
+import com.vria.transfer.service.RegistrationResult;
+import com.vria.transfer.service.TransferRegistrationService;
 import com.vria.transfer.service.TransferService;
+import com.vria.users.model.User;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +24,7 @@ import java.util.List;
 public class TransferController {
 
     private final TransferService transferService;
+    private final TransferRegistrationService registrationService;
 
     @GetMapping
     public ResponseEntity<List<TransferDTO>> findAll() {
@@ -32,8 +37,11 @@ public class TransferController {
     }
 
     @PostMapping
-    public ResponseEntity<TransferDTO> create(@Valid @RequestBody TransferDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(transferService.create(dto));
+    public ResponseEntity<TransferDTO> create(@Valid @RequestBody TransferDTO dto,
+                                              @RequestHeader("Idempotency-Key") String idempotencyKey,
+                                              @AuthenticationPrincipal User user) {
+        RegistrationResult result = registrationService.register(dto, idempotencyKey, user);
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result.transfer());
     }
 
     @DeleteMapping("/{id}")

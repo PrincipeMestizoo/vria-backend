@@ -1,15 +1,23 @@
 package com.vria.transfer.service;
 
+import com.vria.receipt.model.Receipt;
+import com.vria.receipt.service.ReceiptAccess;
 import com.vria.transfer.activity.TransferActivityNotifier;
 import com.vria.transfer.dto.TransferDTO;
 import com.vria.transfer.mapper.TransferMapper;
 import com.vria.transfer.model.Transfer;
 import com.vria.transfer.repository.TransferRepository;
+import com.vria.transfer.validation.TransferCandidate;
+import com.vria.transfer.validation.TransferRegistrationRule;
+import com.vria.users.model.User;
+import com.vria.users.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -17,8 +25,13 @@ import java.util.List;
 public class TransferService {
 
     private final TransferRepository transferRepository;
+    private final UserRepository userRepository;
+    private final ReceiptAccess receiptAccess;
     private final TransferMapper transferMapper;
     private final TransferActivityNotifier activityNotifier;
+    /** Cadena de validación, en el orden que declara cada regla. */
+    private final List<TransferRegistrationRule> registrationRules;
+    private final Clock clock;
 
     @Transactional(readOnly = true)
     public List<TransferDTO> findAll() {
@@ -30,14 +43,40 @@ public class TransferService {
         return transferMapper.toDTO(findEntity(id));
     }
 
-    public TransferDTO create(TransferDTO dto) {
-        Transfer saved = transferRepository.save(transferMapper.toEntity(dto));
+    @Transactional(readOnly = true)
+    public Optional<StoredRegistration> findRegistration(Long idUser, String idempotencyKey) {
+        return transferRepository.findByRegisteredByIdUserAndIdempotencyKey(idUser, idempotencyKey)
+                .map(transfer -> new StoredRegistration(transfer.getRequestHash(), transferMapper.toDTO(transfer)));
+    }
+
+    /**
+     * Crea la transferencia y marca su comprobante como usado, en una sola transacción.
+     * La idempotencia la resuelve {@link TransferRegistrationService}.
+     */
+    public TransferDTO create(TransferDTO dto, String idempotencyKey, String requestHash, User actor) {
+        Receipt receipt = dto.receiptId() == null ? null
+                : receiptAccess.findOwned(dto.receiptId(), actor.getIdUser());
+        Transfer transfer = transferMapper.toEntity(dto,
+                userRepository.getReferenceById(actor.getIdUser()), receipt, clock.instant());
+        transfer.setIdempotencyKey(idempotencyKey);
+        transfer.setRequestHash(requestHash);
+
+        TransferCandidate candidate = new TransferCandidate(transfer);
+        registrationRules.forEach(rule -> rule.check(candidate));
+
+        Transfer saved = transferRepository.save(transfer);
+        if (receipt != null) {
+            receipt.markUsed();
+        }
         activityNotifier.created(saved);
         return transferMapper.toDTO(saved);
     }
 
     public void delete(Long id) {
         Transfer transfer = findEntity(id);
+        if (transfer.getReceipt() != null) {
+            transfer.getReceipt().release();
+        }
         transferRepository.delete(transfer);
         activityNotifier.deleted(transfer);
     }
