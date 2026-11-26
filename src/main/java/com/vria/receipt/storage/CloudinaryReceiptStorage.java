@@ -1,6 +1,7 @@
 package com.vria.receipt.storage;
 
 import com.cloudinary.Cloudinary;
+import com.cloudinary.api.exceptions.NotFound;
 import com.cloudinary.utils.ObjectUtils;
 import com.vria.receipt.enums.ReceiptFileType;
 import lombok.RequiredArgsConstructor;
@@ -88,6 +89,22 @@ public class CloudinaryReceiptStorage implements ReceiptStorage {
             ));
         } catch (Exception ex) {
             log.warn("No se pudo cambiar el nombre visible de un comprobante ({})", ex.getClass().getSimpleName());
+        }
+    }
+
+    @Override
+    public boolean exists(String publicId) {
+        try {
+            cloudinary.api().resource(publicId, ObjectUtils.asMap(
+                    "resource_type", RESOURCE_TYPE,
+                    "type", DELIVERY_TYPE
+            ));
+            return true;
+        } catch (NotFound ex) {
+            return false;
+        } catch (Exception ex) {
+            log.warn("No se pudo consultar un comprobante en Cloudinary ({})", ex.getClass().getSimpleName());
+            throw new ReceiptStorageException("No fue posible consultar el comprobante almacenado. Intenta de nuevo.");
         }
     }
 

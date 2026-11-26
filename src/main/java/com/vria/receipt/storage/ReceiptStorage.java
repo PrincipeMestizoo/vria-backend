@@ -14,6 +14,8 @@ public interface ReceiptStorage {
     /** Cambia el nombre del archivo (sin extensión) y devuelve su nuevo identificador. */
     String rename(String publicId, String name);
 
+    boolean exists(String publicId);
+
     byte[] fetch(String publicId);
 
     void delete(String publicId);

@@ -42,6 +42,7 @@ public class ReceiptUploadService {
 
         Optional<Receipt> existing = findExisting(uploader, contentHash);
         if (existing.isPresent()) {
+            restoreIfMissing(existing.get(), content, type);
             return alreadyUploaded(existing.get());
         }
 
@@ -55,6 +56,21 @@ public class ReceiptUploadService {
             // Otra petición con el mismo archivo ganó la carrera: se descarta esta copia
             discard(publicId);
             return alreadyUploaded(findExisting(uploader, contentHash).orElseThrow(() -> ex));
+        } catch (RuntimeException ex) {
+            discard(publicId);
+            throw ex;
+        }
+    }
+
+    // El archivo pudo borrarse del almacenamiento: sin esto nunca volvería a subirse
+    private void restoreIfMissing(Receipt receipt, byte[] content, ReceiptFileType type) {
+        if (storage.exists(receipt.getPublicId())) {
+            return;
+        }
+        String publicId = storage.store(content, type);
+        receipt.relocate(publicId);
+        try {
+            receiptRepository.saveAndFlush(receipt);
         } catch (RuntimeException ex) {
             discard(publicId);
             throw ex;

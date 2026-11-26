@@ -76,10 +76,26 @@ class ReceiptUploadServiceTest {
         when(receiptRepository.findByUploadedByIdUserAndContentHash(4L, Sha256.hex(PDF)))
                 .thenReturn(Optional.of(existing()));
 
+        when(storage.exists("vria/transfers/a.pdf")).thenReturn(true);
+
         assertThat(service.upload(PDF, USER).created()).isFalse();
 
-        verifyNoInteractions(storage);
+        verify(storage, never()).store(any(), any());
         verify(receiptRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void aFileMissingFromTheStorageIsUploadedAgain() {
+        Receipt receipt = existing();
+        when(receiptRepository.findByUploadedByIdUserAndContentHash(4L, Sha256.hex(PDF)))
+                .thenReturn(Optional.of(receipt));
+        when(storage.exists("vria/transfers/a.pdf")).thenReturn(false);
+        when(storage.store(PDF, ReceiptFileType.PDF)).thenReturn("vria/transfers/b.pdf");
+
+        assertThat(service.upload(PDF, USER).created()).isFalse();
+
+        assertThat(receipt.getPublicId()).isEqualTo("vria/transfers/b.pdf");
+        verify(receiptRepository).saveAndFlush(receipt);
     }
 
     @Test
