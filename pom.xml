@@ -20,6 +20,7 @@
     <properties>
         <java.version>25</java.version>
         <jjwt.version>0.12.6</jjwt.version>
+        <cloudinary.version>2.6.0</cloudinary.version>
         <!-- Desde JDK 23 javac no ejecuta annotation processors (Lombok) por defecto -->
         <maven.compiler.proc>full</maven.compiler.proc>
     </properties>
@@ -67,6 +68,13 @@
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
+        </dependency>
+
+        <!-- Cloudinary: almacenamiento privado de comprobantes -->
+        <dependency>
+            <groupId>com.cloudinary</groupId>
+            <artifactId>cloudinary-http5</artifactId>
+            <version>${cloudinary.version}</version>
         </dependency>
 
         <!-- Lombok -->
